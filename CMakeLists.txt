@@ -70,6 +70,19 @@ install(FILES
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/horizon_dsp
 )
 
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(horizon_characterize tests/characterize.cpp src/Horizon.cpp)
+  target_include_directories(horizon_characterize PRIVATE test/native_dsp/stubs)
+  target_link_libraries(horizon_characterize PRIVATE horizon_dsp)
+  target_compile_definitions(horizon_characterize PRIVATE HORIZON_FIXTURE_DIR="${CMAKE_CURRENT_BINARY_DIR}")
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME horizon_characterize COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_characterize.py
+    $<TARGET_FILE:horizon_characterize> ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/baseline.f32.gz
+    ${CMAKE_CURRENT_BINARY_DIR}/baseline.f32)
+endif()
+
 option(HORIZON_BUILD_CLI "Build the host CLI renderer" ON)
 option(HORIZON_BUILD_PORTAUDIO_DEMO "Build the PortAudio live demo" OFF)
 
