@@ -54,6 +54,7 @@ target_sources(HorizonJuce PRIVATE
   Source/PluginProcessor.h
   Source/PluginEditor.cpp
   Source/PluginEditor.h
+  ../src/HorizonEngine.cpp
   ../src/host/HostHorizonProcessor.cpp
   ../src/host/HostHorizonProcessor.h
   ../src/AirEQ.cpp

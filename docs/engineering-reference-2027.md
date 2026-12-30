@@ -41,6 +41,22 @@ CMake could not discover libsndfile or PortAudio; optional application targets
 were skipped, not compiled. Existing AudioStream test shim warns that its
 transmit function address is always non-null. These are not DSP failures.
 
+## Phase 2: shared host engine and value contracts
+
+Extracted the existing host implementation into `HorizonEngine`, retaining the
+historical `HostHorizonProcessor` public class as a thin source adapter. Added
+plain `HorizonParameters` and `HorizonTelemetry` values; the engine applies the
+same existing setter clamps. Limiter link/telemetry names remain source aliases
+to platform-independent types. Limiter no longer includes Audio/Arduino headers;
+its default rate and telemetry cadence can be supplied by an adapter. AudioHorizon
+explicitly supplies its platform Audio constants, preserving the embedded limiter
+rate even when that differs from the other blocks' historical 44100 default.
+
+`tests/engine_contract.cpp` was compiled first and failed because the new API did
+not exist, then passed after extraction. CTest 2/2 and Unity 24/24 passed.
+Original production fixtures remain unchanged. Shared DSP equations/order and
+plugin parameter/state layout were not changed.
+
 ## Source audit / compatibility contract
 
 ### Processing order (both production wrappers)

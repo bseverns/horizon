@@ -17,6 +17,7 @@ set(HORIZON_DSP_SOURCES
   src/SoftSaturation.cpp
   src/TiltEQ.cpp
   src/TransientDetector.cpp
+  src/HorizonEngine.cpp
   src/host/HostHorizonProcessor.cpp
 )
 
@@ -76,6 +77,9 @@ if(BUILD_TESTING)
   target_include_directories(horizon_characterize PRIVATE test/native_dsp/stubs)
   target_link_libraries(horizon_characterize PRIVATE horizon_dsp)
   target_compile_definitions(horizon_characterize PRIVATE HORIZON_FIXTURE_DIR="${CMAKE_CURRENT_BINARY_DIR}")
+  add_executable(horizon_engine_contract tests/engine_contract.cpp)
+  target_link_libraries(horizon_engine_contract PRIVATE horizon_dsp)
+  add_test(NAME horizon_engine_contract COMMAND horizon_engine_contract)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME horizon_characterize COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_characterize.py

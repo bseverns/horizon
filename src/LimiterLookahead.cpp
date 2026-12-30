@@ -4,17 +4,12 @@
 // based on transient activity, and crossfade bypass moves so nothing clicks.
 #include "LimiterLookahead.h"
 
-#if __has_include(<Audio.h>)
-#include <Audio.h>
-#endif
-
 #include <cmath>
 
 static inline float clampf_lim(float x, float lo, float hi) {
   return (x < lo) ? lo : (x > hi ? hi : x);
 }
 
-static constexpr float kDefaultSampleRate = AUDIO_SAMPLE_RATE_EXACT;
 static constexpr float kMaxSampleRate = 384000.0f;
 static constexpr float kMsToSec = 0.001f;
 
@@ -22,7 +17,7 @@ float LimiterLookahead::dbToLin(float dB) {
   return powf(10.0f, dB / 20.0f);
 }
 
-LimiterLookahead::LimiterLookahead()
+LimiterLookahead::LimiterLookahead(float defaultSampleRate, int telemetryBlockSize)
   : _writeIdx(0),
     _lookaheadSamples(256),
     _latencySamples(353),
@@ -33,7 +28,7 @@ LimiterLookahead::LimiterLookahead()
     _releaseMs(80.0f),
     _releaseCoeff(0.0f),
     _env(1.0f),
-    _sampleRate(kDefaultSampleRate),
+    _sampleRate(defaultSampleRate),
     _lastTransientAvg(0.0f),
     _linkMode(LinkMode::Linked),
     _clipFlag(false),
@@ -41,6 +36,7 @@ LimiterLookahead::LimiterLookahead()
     _bypassMix(0.0f),
     _xfadeSamples(0),
     _xfadeCountdown(0),
+    _telemetryBlockSize(telemetryBlockSize > 0 ? telemetryBlockSize : 128),
     _blockPos(0),
     _blockPeakIn(0.0f),
     _blockPeakOut(0.0f),
@@ -290,7 +286,7 @@ void LimiterLookahead::processStereo(float& l, float& r) {
   r = outR;
 
   ++_blockPos;
-  if (_blockPos >= AUDIO_BLOCK_SAMPLES) {
+  if (_blockPos >= _telemetryBlockSize) {
     finalizeBlock();
   }
 }

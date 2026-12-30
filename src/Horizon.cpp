@@ -40,6 +40,7 @@ AudioHorizon::AudioHorizon()
     _mixTarget(0.6f),
     _outTrimDbTarget(0.0f),
     _hasProcessed(false),
+    _limiter(AUDIO_SAMPLE_RATE_EXACT, AUDIO_BLOCK_SAMPLES),
     _telemetryWidth(_widthTarget),
     _telemetryTransient(0.0f),
     _telemetryLimiterGain(1.0f),
