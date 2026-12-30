@@ -57,6 +57,26 @@ not exist, then passed after extraction. CTest 2/2 and Unity 24/24 passed.
 Original production fixtures remain unchanged. Shared DSP equations/order and
 plugin parameter/state layout were not changed.
 
+## Phase 3: embedded adapter correspondence
+
+Replaced AudioHorizon's duplicate DSP ownership/loop with one shared engine in
+explicit Embedded compatibility mode. AudioStream receives/releases/transmits,
+fixed-pool allocation and exact PCM16 conversion remain in the adapter; two
+fixed stack buffers (1024 bytes at 128 frames) replace inline int16 processing.
+No heap, lock, I/O or container growth was introduced on the production path.
+The compatibility API adds plain setParameters/getParameters/getTelemetry while
+retaining all historical setters and getters.
+
+Extended the native contract first (failed on missing AudioHorizon value API),
+then implemented the adapter. 100 automated blocks compare actual AudioStream
+PCM output exactly with the Embedded engine fed identical quantized input,
+including -32768; width/activity also correspond exactly. CTest 2/2, original
+260-case fixture comparison **zero host and embedded delta**, and Unity 24/24
+passed. All four `pio run` main/scope × Teensy40/41 builds compiled and linked
+successfully. Physical runtime, CPU margin and stack high-water remain unverified.
+Plugin CMake configured successfully with JUCE 8.0.0; final compile/runtime
+results are recorded below after adapter checks.
+
 ## Source audit / compatibility contract
 
 ### Processing order (both production wrappers)
