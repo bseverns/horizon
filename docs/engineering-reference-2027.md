@@ -74,8 +74,8 @@ including -32768; width/activity also correspond exactly. CTest 2/2, original
 260-case fixture comparison **zero host and embedded delta**, and Unity 24/24
 passed. All four `pio run` main/scope × Teensy40/41 builds compiled and linked
 successfully. Physical runtime, CPU margin and stack high-water remain unverified.
-Plugin CMake configured successfully with JUCE 8.0.0; final compile/runtime
-results are recorded below after adapter checks.
+Plugin VST3 and Standalone compiled successfully with JUCE 8.0.0 on macOS arm64;
+shared-code processor/session runtime checks passed (details below).
 
 ## Source audit / compatibility contract
 
@@ -178,12 +178,79 @@ one-pole split at 1 kHz with symmetric ±tilt shelves, not a calibrated dB/oct
 slope. AirEQ is a one-pole split (not bell); both compute coefficients from
 rate. TransientDetector is an amplitude envelope with 2ms attack/80ms release
 and threshold .5-.45*sens, not onset detection; sustained loud signals remain
-active. SoftSaturation uses tanh(1+9*amount)/tanh(drive), with bypass only at
+active. SoftSaturation uses `tanh(x*drive)/tanh(drive)`, `drive=1+9*amount`, with bypass only at
 amount<=.0001. ParamSmoother first-use seeding differs from reset. Limiter uses
 instantaneous gain attack, transient-adaptive release, .05 safety saturation,
 ceiling clamp, internal dry/wet, 5ms bypass crossfade, fixed 4096-sample storage.
 No dynamic containers/locks/I/O exist in production DSP callbacks. PJRC
 `allocate()` is its existing fixed audio-block pool, not heap allocation;
-the host shim uses heap only for testing. Plugin's channel-repair `setSize()`
-is an actual callback allocation risk and should be replaced by safe rejection
-of an unsupported layout, not a new buffer abstraction.
+the host shim uses heap only for testing. Review found the existing plugin callback
+could allocate via channel-repair `setSize()`. The inherited contract test reproduced
+this (`callback resized unsupported mono buffer`); it now passes with a minimal
+non-stereo clear-and-return guard. Valid stereo processing and parameter/state
+serialization are unchanged. 0-, 1-, and 3-channel buffers are checked without
+resizing; supported bus negotiation remains stereo-in/stereo-out only.
+
+### Final verification / exact proof boundary
+
+From the repository root:
+
+```sh
+cmake --build cmake-build/audit -j 6
+ctest --test-dir cmake-build/audit -V
+pio test -e native_dsp
+cmake -S plugins -B plugins/build/audit -DJUCE_COPY_PLUGIN_AFTER_BUILD=OFF
+cmake --build plugins/build/audit -j 6
+ctest --test-dir plugins/build/audit -V
+```
+
+Confirmed locally: native CTest **2/2**, Unity **24/24**, plugin CTest **1/1**;
+fixture comparison **260 cases / 7,185,070 values, max host delta 0, embedded 0**.
+Plugin targets `HorizonJuce_VST3`, `HorizonJuce_Standalone`, and
+`horizon_plugin_contract` compiled and linked. Copy-after-build is optional (default
+ON, explicitly OFF for this audit so no installed plugin is overwritten).
+JUCE's build attempts ad-hoc re-signing before generating `moduleinfo.json`.
+An initial independent `codesign --verify --strict` failed with
+`a sealed resource is missing or invalid`. After the subsequent incremental
+rebuild, the same check **passed** (`valid on disk`, `satisfies its Designated
+Requirement`). The final local VST3 signature is verified; clean-build signing reproducibility,
+notarization, distribution approval and DAW loading are not established by this
+incremental result. No signing/package-order source changes were made.
+Existing JUCE/CMake policy, deprecated Font, ignored splash flag, upstream
+HarfBuzz/VST3 SDK warnings and the native AudioStream shim warning remain.
+
+`tests/plugin_contract.cpp` checks all 16 IDs/order/defaults, exact range endpoints,
+interval/skew, link-choice labels, `HORIZON_STATE` / `PARAM` XML shape, and all-target
+nondefault binary state save/restore. A second save/restore pair compares actual
+processor samples exactly; the processor/engine comparison allows absolute 2e-6.
+Both run at least 30 callbacks and latency+4096 frames per rate/block pair, with
+an assertion that nonzero output was observed (so tiny blocks cannot pass on
+startup silence alone), across **44100, 48000, 96000, 192000,
+384000 Hz × 1, 127, 128, 512, 1024 frames**. Bus metadata is set as a host would,
+and reported latency must equal the engine. These are tested formats, not a claim
+that every rate/block up to a ceiling or every DAW is certified. Embedded fixture
+and adapter correspondence use **44100 Hz / 128 frames** in the native shim;
+four Teensy main/scope × 4.0/4.1 builds passed in the preceding phase.
+
+The native CI job now builds/runs both CMake tests in addition to Unity. The JUCE
+CI job builds/runs the plugin CTest before packaging. These workflow changes are
+**configured** for Linux/Windows/macOS; only local macOS execution is **confirmed**.
+`BUILD_TESTING=OFF` explicitly opts out in either CMake project.
+
+Realtime evidence is **source inspection** of the production callback call graph,
+not allocator instrumentation, a hard deadline proof, or a device stress test:
+fixed engine/limiter/dry storage, fixed embedded stack buffers, no callback resize,
+no I/O/logging/locks/container growth. JUCE 8 parameter lookup uses non-owning
+`StringRef` with a transparent immutable-map comparator, and reads atomics; it does
+not construct owning strings or take ValueTree locks. State copy/restore, editor
+construction, preparation and test harness allocations are outside this callback
+claim. Cross-thread target/telemetry publication remains as described above;
+source inspection does not establish coherent snapshots or arbitrary-platform
+atomic lock-freedom. Physical ISR stack headroom, worst-case CPU time, hardware
+sound, editor interaction, live audio-device behavior and real DAW saved-session
+migration remain **unverified**. No sound equations or fixture bytes were altered
+to obtain these results.
+
+Hardware/control proposals and the physical verification checklist live in the
+separate [hardware/UI report](hardware-ui-2027.md); they do not imply a built carrier
+or newly implemented firmware/UI controls.

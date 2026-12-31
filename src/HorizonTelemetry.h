@@ -7,7 +7,8 @@ struct HorizonLimiterTelemetry {
 };
 
 // Audio-thread value snapshot. Adapters own cross-thread publication.
-// Width/activity/gain are last-sample values; limiter peaks cover its last 128 samples.
+// Width/activity/gain are last-sample values; limiter peaks cover its last completed
+// telemetry window (128 samples by default; Embedded supplies the platform block size).
 struct HorizonTelemetry {
   float width = .6f;
   float transient = 0;

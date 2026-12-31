@@ -1,5 +1,5 @@
-// Studio note: parameter hand-hold. Alpha 0..1 sets the one-pole glide (0 = instant,
-// 1 = snail); rapid automation turns into gentle bends so the ear hears performance,
+// Studio note: parameter hand-hold. Alpha is the fraction moved toward target
+// per update (0 = hold, 1 = instant); automation glides so the ear hears performance,
 // not zipper noise. First call seeds the value so there’s no surprise jump.
 #include "ParamSmoother.h"
 #include <math.h>
