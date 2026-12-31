@@ -38,18 +38,35 @@ FetchContent_MakeAvailable(juce)
 
 option(JUCE_COPY_PLUGIN_AFTER_BUILD "Copy the plugin to the local plugin directory" ON)
 
+set(horizon_formats VST3 Standalone)
+if(APPLE)
+  list(APPEND horizon_formats AU)
+endif()
+
 juce_add_plugin(HorizonJuce
   COMPANY_NAME "BSSoundStudio"
   IS_SYNTH FALSE
   NEEDS_MIDI_INPUT FALSE
   NEEDS_MIDI_OUTPUT FALSE
   IS_MIDI_EFFECT FALSE
-  COPY_PLUGIN_AFTER_BUILD ${JUCE_COPY_PLUGIN_AFTER_BUILD}
+  COPY_PLUGIN_AFTER_BUILD FALSE
   PLUGIN_MANUFACTURER_CODE Horz
   PLUGIN_CODE HzJc
-  FORMATS VST3 Standalone
+  FORMATS ${horizon_formats}
+  AU_MAIN_TYPE kAudioUnitType_Effect
   PRODUCT_NAME "Horizon"
 )
+
+if(APPLE)
+  # Sign after JUCE copies PkgInfo, before optional installation.
+  add_custom_command(TARGET HorizonJuce_AU POST_BUILD
+    COMMAND /usr/bin/codesign --force --sign - "$<TARGET_BUNDLE_DIR:HorizonJuce_AU>"
+    COMMAND /usr/bin/codesign --verify --strict "$<TARGET_BUNDLE_DIR:HorizonJuce_AU>"
+    VERBATIM)
+endif()
+if(JUCE_COPY_PLUGIN_AFTER_BUILD)
+  juce_enable_copy_plugin_step(HorizonJuce)
+endif()
 
 target_sources(HorizonJuce PRIVATE
   Source/PluginProcessor.cpp

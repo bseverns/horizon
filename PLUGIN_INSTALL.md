@@ -16,11 +16,40 @@ If you do not want to build C++ locally:
   tools/install_vst3.sh /path/to/Horizon.vst3 --system
   ```
 
+## Logic Pro Audio Unit testing
+
+Horizon builds an **AUv2 stereo audio effect**, not an instrument. Use the macOS
+artifact matching your host architecture; Logic does not load VST3. The AU is
+`AU/Horizon.component` inside the macOS CI archive.
+
+1. Quit Logic. Copy `Horizon.component` to `~/Library/Audio/Plug-Ins/Components/`
+   (create the directory if needed). Keep a backup before replacing an older build.
+2. Run `auval -v aufx HzJc Horz -strict`. Success ends with
+   `AU VALIDATION SUCCEEDED.`; `auval -a` only lists components and is not validation.
+3. Start Logic. On a **stereo** audio channel, choose **Audio FX → Audio Units →
+   BSSoundStudio → Horizon → Stereo**. If absent, use Logic's **Settings → Plug-in
+   Manager**, select Horizon, and choose **Reset & Rescan Selection**. Do not delete
+   all AU caches as a first step.
+4. With your own audio at a low monitoring level, check audio passes, move Width,
+   Dyn Width and Mix, and verify host bypass and automation. Save a small test
+   project, quit/reopen it, and confirm settings and automation restore. Compare
+   a bounce with the same settings in your VST3 host, accounting for latency.
+
+Strict `auval`, signature verification and the shared parameter/state CTest passed
+for the local **arm64 Release** build. Logic playback, editor interaction and Logic
+project recall still require this DAW test; validator success does not prove them.
+The component is ad-hoc signed for local testing, not Developer ID signed or
+notarized for public distribution. For another Mac, use a matching architecture;
+Intel/Rosetta and universal builds have not been validated in this local pass.
+Build commands are in [`plugins/README.md`](plugins/README.md#audio-unit-for-logic-pro-macos).
+To uninstall this per-user test build, quit the host and remove only
+`~/Library/Audio/Plug-Ins/Components/Horizon.component`.
+
 ## Where to drop the binaries
 
 - **macOS**
   - VST3: `/Library/Audio/Plug-Ins/VST3`
-  - Audio Units (AU): `/Library/Audio/Plug-Ins/Components`
+  - Audio Units (AU): `~/Library/Audio/Plug-Ins/Components` (per-user, no admin) or `/Library/Audio/Plug-Ins/Components` (system-wide)
   - AAX (Pro Tools): `/Library/Application Support/Avid/Audio/Plug-Ins`
 - **Windows**
   - VST3: `C:\Program Files\Common Files\VST3`
@@ -34,7 +63,7 @@ If you do not want to build C++ locally:
 
 - **Ableton Live**: Preferences → Plug-Ins → toggle “Use VST3 Plug-In System Folders” off/on, then hit “Rescan” or hold *Cmd/Ctrl* when launching to trigger a full scan.
 - **Reaper**: Options → Preferences → Plug-ins → VST → “Clear cache/re-scan” (or “Re-scan” if you just moved files around). Make sure the VST paths include the folders above.
-- **Logic Pro**: AU only. Move the component into `/Library/Audio/Plug-Ins/Components`, then run `auval -a` in Terminal or just restart Logic; it will validate on launch.
+- **Logic Pro**: AU only. Follow [the AU test procedure](#logic-pro-audio-unit-testing); validate with `auval -v aufx HzJc Horz -strict`, then use Plug-in Manager to rescan if needed.
 - **Bitwig**: Settings → Locations → Plug-ins → hit “Rescan” under VST3. If you run sandboxed plug-ins, watch the bottom status bar for validation errors.
 - **Pro Tools**: Put the AAX in `Avid/Audio/Plug-Ins` and trash `InstalledAAXPlugins` from `~/Library/Preferences/Avid/Pro Tools/` (macOS) or `%AppData%\Avid\Pro Tools\` (Windows) to force a rebuild.
 
@@ -46,7 +75,7 @@ If the plugin still hides, confirm you’re on a build that matches the host arc
 - Verify the plugin is inserted on an *audio* track (or instrument return) and that the track is not muted or routed to nowhere.
 - Check the plugin input meters. If they’re flat, the host isn’t feeding us; check the track’s input selector and monitoring mode.
 - Bypass the plugin. If audio returns, check Mix/Output in the plugin: set Mix to 100%, Output to unity, and disable any safety mute/limiter you might have toggled.
-- On macOS, confirm the plugin passed AU validation (`auval -t aufx H0RZ Manu` style). On Windows, make sure the VC runtime that shipped with the build is installed.
+- On macOS, confirm the plugin passed AU validation (`auval -v aufx HzJc Horz -strict`). On Windows, make sure the VC runtime that shipped with the build is installed.
 
 ### “Why did my stereo go mono?”
 - Insert on a stereo track and confirm the host actually delivers two channels (some DAWs default to mono unless you pick a stereo input).

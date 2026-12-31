@@ -12,8 +12,8 @@ cmake -S plugins -B plugins/build
 cmake --build plugins/build
 ```
 
-The CMake target fetches JUCE at configure time and builds both a VST3 and a
-standalone app. If your system already ships JUCE, feel free to swap the
+The CMake target fetches JUCE at configure time and builds a VST3 and a
+standalone app, plus an AUv2 effect (`Horizon.component`) on macOS. If your system already ships JUCE, feel free to swap the
 `FetchContent` block for your local install — this file stays intentionally
 minimal so you can riff on it.
 
@@ -27,6 +27,34 @@ windowing APIs Apple now marks unavailable at deployment target `15.0`.
 > `JUCE_VST3_CAN_REPLACE_VST2` off so JUCE won't go hunting for Steinberg's
 > retired headers. You still get a clean VST3 + standalone build without
 > spelunking old SDK archives.
+
+### Audio Unit for Logic Pro (macOS)
+
+```bash
+cmake -S plugins -B plugins/build -DCMAKE_BUILD_TYPE=Release -DJUCE_COPY_PLUGIN_AFTER_BUILD=OFF
+cmake --build plugins/build --target HorizonJuce_AU --config Release
+```
+
+The component is in `plugins/build/HorizonJuce_artefacts/Release/AU/Horizon.component`
+(or `HorizonJuce_artefacts/AU/` without a build configuration). Copy it to
+`~/Library/Audio/Plug-Ins/Components/` with Logic closed, then run:
+
+```bash
+auval -v aufx HzJc Horz -strict
+```
+
+AU identity: type `aufx`, subtype `HzJc`, manufacturer `Horz`, displayed as
+**BSSoundStudio: Horizon**. The AU uses the same stereo processor, 16 parameters
+and saved-state format as the VST3; it is not a mono or MIDI effect. Build
+architecture must match the host: `-DCMAKE_OSX_ARCHITECTURES=arm64` for native
+Apple Silicon, `x86_64` for Intel/Rosetta, or `"arm64;x86_64"` for universal.
+Use a separate build directory when changing architectures. macOS CI produces
+separate arm64 and x86_64 archives, each including the AU and strict validation.
+
+Local AU builds are ad-hoc signed **after** bundle metadata is added and before
+optional copying. This is a local-test build, not a notarized public release.
+`JUCE_COPY_PLUGIN_AFTER_BUILD` defaults to ON; set it OFF as above to build without
+installing or overwriting any plugins. See [Logic installation/testing](../PLUGIN_INSTALL.md#logic-pro-audio-unit-testing).
 
 ### Quick note on CMake warnings
 
@@ -44,7 +72,7 @@ cmake -S plugins -B plugins/build
 cmake --build plugins/build
 ```
 
-— on Windows, macOS, and Linux to spit out the JUCE VST3 and standalone targets.
+— on Windows, macOS, and Linux to produce VST3 and standalone targets, plus AU on macOS.
 Artifacts from each run live in the GitHub Actions tab for the repo, so you can
 grab a fresh build without touching your compiler. VST2 stays intentionally
 disabled; we’re not spelunking retired SDKs just to hear the limiter breathe.

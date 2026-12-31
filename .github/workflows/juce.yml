@@ -120,6 +120,12 @@ jobs:
         shell: bash
         run: ctest --test-dir plugins/build -C Release --output-on-failure
 
+      - name: Validate Audio Unit (macOS)
+        if: startsWith(matrix.os, 'macos-')
+        shell: bash
+        run: |
+          /usr/bin/auval -v aufx HzJc Horz -strict
+
       # Artifact map (so future debuggers know where the bits live):
       # - Linux: plugins/build/juce-linux-bundle.tar.gz wraps HorizonJuce_artefacts[/Release]
       #          VST3/Horizon.vst3 + Standalone/Horizon
@@ -127,7 +133,7 @@ jobs:
       #            VST3/Horizon.vst3 + Standalone/Horizon.exe
       # - macOS: plugins/build/juce-macos-(arm64|x86_64)-bundle.tar.gz
       #          wraps HorizonJuce_artefacts[/Release]
-      #          VST3/Horizon.vst3 + Standalone/Horizon.app
+      #          VST3/Horizon.vst3 + AU/Horizon.component + Standalone/Horizon.app
 
       - name: Package JUCE outputs (Linux)
         if: matrix.os == 'ubuntu-latest'
@@ -196,14 +202,15 @@ jobs:
           fi
 
           echo "Bundling macOS JUCE outputs from ${artefact_root}" \
-            "(VST3 bundle + standalone .app)."
+            "(VST3 + AU bundles + standalone .app)."
           tar -czf "plugins/build/juce-macos-${{ matrix.mac_arch }}-bundle.tar.gz" \
             -C "${artefact_root}" \
             VST3/Horizon.vst3 \
+            AU/Horizon.component \
             Standalone/Horizon.app
 
           echo "juce-macos-${{ matrix.mac_arch }}-bundle.tar.gz holds:" \
-            "${artefact_root}/VST3/Horizon.vst3 and ${artefact_root}/Standalone/Horizon.app"
+            "${artefact_root}/VST3/Horizon.vst3, ${artefact_root}/AU/Horizon.component and ${artefact_root}/Standalone/Horizon.app"
 
       - name: Upload JUCE artifacts (macOS)
         if: startsWith(matrix.os, 'macos-')
