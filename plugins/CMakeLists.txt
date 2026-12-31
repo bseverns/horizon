@@ -36,13 +36,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(juce)
 
+option(JUCE_COPY_PLUGIN_AFTER_BUILD "Copy the plugin to the local plugin directory" ON)
+
 juce_add_plugin(HorizonJuce
   COMPANY_NAME "BSSoundStudio"
   IS_SYNTH FALSE
   NEEDS_MIDI_INPUT FALSE
   NEEDS_MIDI_OUTPUT FALSE
   IS_MIDI_EFFECT FALSE
-  COPY_PLUGIN_AFTER_BUILD TRUE
+  COPY_PLUGIN_AFTER_BUILD ${JUCE_COPY_PLUGIN_AFTER_BUILD}
   PLUGIN_MANUFACTURER_CODE Horz
   PLUGIN_CODE HzJc
   FORMATS VST3 Standalone
@@ -87,3 +89,13 @@ target_compile_definitions(HorizonJuce
 )
 
 target_link_libraries(HorizonJuce PRIVATE juce::juce_audio_utils juce::juce_dsp)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(horizon_plugin_contract)
+  target_sources(horizon_plugin_contract PRIVATE ../tests/plugin_contract.cpp)
+  target_include_directories(horizon_plugin_contract PRIVATE Source ../src ../src/host)
+  target_compile_definitions(horizon_plugin_contract PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+  target_link_libraries(horizon_plugin_contract PRIVATE HorizonJuce juce::juce_audio_utils juce::juce_dsp)
+  add_test(NAME horizon_plugin_contract COMMAND horizon_plugin_contract)
+endif()

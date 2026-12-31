@@ -50,8 +50,10 @@ void HorizonAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                                          juce::MidiBuffer&) {
   juce::ScopedNoDenormals noDenormals;
 
-  if (buffer.getNumChannels() < 2) {
-    buffer.setSize(2, buffer.getNumSamples(), true, true, true);
+  // Bus negotiation only admits stereo. Never resize host storage on the audio thread.
+  if (buffer.getNumChannels() != 2) {
+    buffer.clear();
+    return;
   }
 
   pushParametersToProcessor();
