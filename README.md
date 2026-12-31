@@ -87,6 +87,15 @@ This is the laptop twin of the Teensy quick start—same smoothing and guardrail
 - **JUCE plugin builds** live in `plugins/build`, with JUCE’s defaults giving you `plugins/build/VST3/` and `plugins/build/Standalone/` drop points. Need deeper path spelunking? Peek at [`plugins/README.md`](plugins/README.md) for the nitty-gritty.
 - **No-compile path for musicians/teachers**: grab packaged plugin artifacts from GitHub Actions (`JUCE CI` workflow), extract, then follow [`PLUGIN_INSTALL.md`](PLUGIN_INSTALL.md).
 
+## Standalone 2027 engineering reference
+
+- [DSP comparison, deterministic fixtures, compatibility modes and test evidence](docs/engineering-reference-2027.md)
+- [MN42v4 carrier pin proposal, control-state design, shared visualization and next bench experiment](docs/hardware-ui-2027.md)
+
+The MN42v4 pin allocation is conditional: documented headers are not yet reconciled
+with the inspected CAD records. Pin 24 is not assumed available. Native tests and
+firmware builds do not establish physical audio or electrical validation.
+
 ## Platform
 Teensy 4.x + SGTL5000 (Teensy Audio Library), 44.1 kHz / 128‑sample blocks. Host builds reuse the exact DSP core via `HostHorizonProcessor` so demos, CI, and DAWs all share the same brain.
 
