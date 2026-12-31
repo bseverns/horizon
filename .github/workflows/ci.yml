@@ -45,6 +45,12 @@ jobs:
       - name: Run host DSP tests
         run: pio test -e native_dsp
 
+      - name: Run production DSP fixtures and engine contracts
+        run: |
+          cmake -S . -B cmake-build/ci -DHORIZON_BUILD_CLI=OFF
+          cmake --build cmake-build/ci --parallel 2
+          ctest --test-dir cmake-build/ci --output-on-failure
+
       - name: Upload native DSP render artifacts
         uses: actions/upload-artifact@v4
         with:

@@ -116,6 +116,10 @@ jobs:
         run: |
           cmake --build plugins/build --config Release
 
+      - name: Verify plugin session and callback contracts
+        shell: bash
+        run: ctest --test-dir plugins/build -C Release --output-on-failure
+
       # Artifact map (so future debuggers know where the bits live):
       # - Linux: plugins/build/juce-linux-bundle.tar.gz wraps HorizonJuce_artefacts[/Release]
       #          VST3/Horizon.vst3 + Standalone/Horizon
